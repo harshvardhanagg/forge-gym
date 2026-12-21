@@ -44,9 +44,9 @@ export function BodyScreen() {
     const total = Math.abs(start - goal)
     const movingRight = (goal < start && latest.value <= start) || (goal > start && latest.value >= start)
     const progress = total > 0 && movingRight ? Math.min(Math.abs(start - latest.value) / total, 1) : 0
-    goalRing = html`<${Ring} p=${progress} size=${86} w=${9} colors=${['#38bdf8', '#818cf8']}>
+    goalRing = html`<${Ring} p=${progress} size=${84} w=${6} colors=${['#c4a46c', '#c4a46c']}>
       <span style="font:800 17px var(--round)">${fmtNum(Math.abs(latest.value - goal))}</span>
-      <span style="font-size:9px;font-weight:700;color:var(--text2)">${u.w} to go</span>
+      <span style="font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3)">${u.w} to go</span>
     <//>`
   }
 
@@ -56,7 +56,7 @@ export function BodyScreen() {
       <h1 class="title">Body</h1>
     </div></header>
 
-    <div class="card big tint row" style="--tint:#38bdf8;gap:16px">
+    <div class="card big tint row" style="--tint:#c4a46c;gap:16px">
       <div class="grow stack" style="gap:6px">
         ${shown ? html`
           <div class="hero-value" style="font-size:52px">${fmtNum(shown.value)}<small>${u.w}</small></div>
@@ -64,7 +64,7 @@ export function BodyScreen() {
             : fmtDate(shown.key, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
           ${!selected && all.length > 1 ? html`<div><${Trend} text=${`${change >= 0 ? '+' : '−'}${fmtNum(Math.abs(change))} ${u.w} · 30 days`}
             good=${trendGood(state, all, change)} up=${change >= 0} /></div>` : null}
-        ` : html`<div style="font-size:22px;font-weight:800">No weigh-ins yet</div>
+        ` : html`<div class="card-title" style="font-size:22px">No weigh-ins yet</div>
           <div class="muted small">Log your weight daily to see your trend.</div>`}
       </div>
       ${goalRing}
@@ -76,13 +76,13 @@ export function BodyScreen() {
 
     <div class="card stack" style="gap:14px">
       <div class="row">
-        <div class="grow" style="font-size:17px;font-weight:800">Trend</div>
-        <div class="legend"><span style="--c:rgba(56,189,248,.55)"><i />Daily</span><span style="--c:#818cf8"><i />7-day avg</span></div>
+        <div class="grow card-title">Trend</div>
+        <div class="legend"><span style="--c:rgba(236,231,220,.45)"><i />Daily</span><span style="--c:#c4a46c"><i />7-day avg</span></div>
       </div>
-      ${points.length ? html`<${LineChart} line=${average} dots=${points} color="#38bdf8" color2="#818cf8" goal=${goal}
+      ${points.length ? html`<${LineChart} line=${average} dots=${points} color="#c4a46c" color2="#c4a46c" goal=${goal} dotColor="rgba(236,231,220,0.5)"
         animKey=${range} formatY=${v => fmtNum(v, 0)} floorZero=${false} selected=${selected} onSelect=${setSelected} />`
         : html`<p class="muted small" style="text-align:center;padding:90px 0;margin:0">No weigh-ins in this range</p>`}
-      <${Seg} items=${RANGES.map(([r]) => [r, r])} value=${range} onChange=${v => { setRange(v); setSelected(null) }} tint="#38bdf8" />
+      <${Seg} items=${RANGES.map(([r]) => [r, r])} value=${range} onChange=${v => { setRange(v); setSelected(null) }} tint="#c4a46c" />
     </div>
 
     <div class="card flush stat-row">
@@ -100,7 +100,7 @@ export function BodyScreen() {
       return html`<button key=${p.key} class="weight-row press" onClick=${() => openSheet('weight', { entryKey: p.key })}>
         <div class="grow"><div style="font-size:15px;font-weight:600">${fmtDate(p.key, { weekday: 'long' })}</div>
           <div class="small muted">${fmtDate(p.key, { month: 'short', day: 'numeric', year: 'numeric' })}</div></div>
-        ${prev && Math.abs(delta) >= 0.05 ? html`<span class="tiny" style=${`color:${good === true ? 'var(--positive)' : good === false ? 'var(--danger)' : 'var(--text2)'}`}>
+        ${prev && Math.abs(delta) >= 0.05 ? html`<span class="tiny" style=${`color:${good === true ? 'var(--positive)' : good === false ? 'var(--text2)' : 'var(--text2)'}`}>
           ${delta > 0 ? '+' : '−'}${fmtNum(Math.abs(delta))}</span>` : null}
         <b class="num-font" style="min-width:84px;text-align:right;font-size:17px">${fmtNum(p.value)} ${u.w}</b>
       </button>`

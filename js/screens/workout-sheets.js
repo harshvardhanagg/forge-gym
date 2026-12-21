@@ -81,7 +81,7 @@ export function ExercisePicker({ day }) {
         ${MUSCLE_ORDER.map(m => html`<button key=${m} class=${`chip press ${muscle === m ? 'on' : ''}`} style=${`--c:${MUSCLES[m].color}`}
           onClick=${() => setMuscle(muscle === m ? null : m)}>${MUSCLES[m].title}</button>`)}
       </div>
-      ${q && !exact ? html`<button class="card tint row press" style="--tint:#c6ff3d;padding:12px;text-align:left" onClick=${() => setCreating(true)}>
+      ${q && !exact ? html`<button class="card tint row press" style="--tint:#c4a46c;padding:12px;text-align:left" onClick=${() => setCreating(true)}>
         <span class="kind-icon" style="background:var(--grad-accent);color:#000"><${Icon} n="plus" s=${20} w=${2.8} /></span>
         <span class="grow"><div class="pick-name">Create “${query.trim()}”</div><div class="pick-sub">Add it to your exercise library</div></span>
       </button>` : null}
@@ -118,7 +118,7 @@ export function CopyWorkoutSheet({ day }) {
       return html`<button key=${key} class="card press stack" style="gap:10px;text-align:left"
         onClick=${() => { copyWorkoutInto(day, key); haptic(); close() }}>
         <div class="row">
-          <div class="grow"><div style="font-size:17px;font-weight:800">${dayTitle(state, source)}</div>
+          <div class="grow"><div class="card-title">${dayTitle(state, source)}</div>
             <div class="small muted">${fmtDate(key, { weekday: 'long', month: 'short', day: 'numeric' })}</div></div>
           <div class="row" style="gap:0">${muscles.slice(0, 4).map(m => html`<span key=${m} style=${`width:16px;height:16px;border-radius:50%;margin-left:-5px;border:2px solid var(--sheet);background:${MUSCLES[m].color}`} />`)}</div>
         </div>
@@ -172,9 +172,9 @@ export function DurationSheet({ name, initial = 0, target, onSave }) {
     body=${close => html`
       <${Seg} items=${[['stopwatch', 'Stopwatch'], ['manual', 'Enter Time']]} value=${mode} onChange=${setMode} />
       ${mode === 'stopwatch' ? html`<div class="stopwatch">
-        <${Ring} p=${goal ? Math.min(elapsed / goal, 1) : 0} size=${230} w=${14} colors=${beat ? ['#ffd43b', '#ff8a3d'] : ['#c6ff3d', '#3dffb4']}>
+        <${Ring} p=${goal ? Math.min(elapsed / goal, 1) : 0} size=${220} w=${7} colors=${beat ? ['#c4a46c', '#c4a46c'] : ['#ece7dc', '#ece7dc']}>
           <span class="sw-time">${display}</span>
-          ${goal ? html`<span class=${`sw-sub ${beat ? 'beat' : ''}`}>${beat ? 'New best! 🔥' : `Last time ${fmtDuration(goal)}`}</span>` : null}
+          ${goal ? html`<span class=${`sw-sub ${beat ? 'beat' : ''}`}>${beat ? 'New best' : `Last time ${fmtDuration(goal)}`}</span>` : null}
         <//>
         <div class="sw-controls">
           <button class="round-btn press" disabled=${idle} onClick=${() => { setStartedAt(null); setAccumulated(0); beatRef.current = false }}>

@@ -55,7 +55,7 @@ export function niceTicks(lo, hi, count = 4) {
 const shortDate = key => fmtDate(key, { month: 'short', day: 'numeric' })
 
 export function LineChart({
-  line, dots = line, height = 230, color = '#c6ff3d', color2 = '#3dffb4', area = true, goal = null,
+  line, dots = line, height = 230, color = '#c4a46c', color2 = '#c4a46c', dotColor = null, area = true, goal = null,
   formatY = v => fmtNum(v), floorZero = true, selected = null, onSelect = () => {}, animKey = '',
 }) {
   const [ref, width] = useWidth()
@@ -126,11 +126,11 @@ export function LineChart({
       ${linePts.length > 1 ? html`<path key=${`l${animKey}`} class="draw" pathLength="1" d=${path} fill="none"
         stroke=${`url(#${ids.stroke})`} stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />` : null}
       ${goal !== null ? html`<g>
-        <line x1=${padL} x2=${width - padR} y1=${yOf(goal)} y2=${yOf(goal)} stroke="#3dffb4" stroke-opacity="0.75" stroke-width="1.5" stroke-dasharray="5 5" />
-        <text x=${width - padR} y=${yOf(goal) - 6} text-anchor="end" style="fill:#3dffb4;font-weight:800">Goal ${formatY(goal)}</text>
+        <line x1=${padL} x2=${width - padR} y1=${yOf(goal)} y2=${yOf(goal)} stroke="rgba(236,231,220,0.45)" stroke-width="1" stroke-dasharray="4 4" />
+        <text x=${width - padR} y=${yOf(goal) - 6} text-anchor="end" style="fill:rgba(236,231,220,0.62);font-weight:600">Goal ${formatY(goal)}</text>
       </g>` : null}
       ${dots.map(p => html`<circle key=${p.key} cx=${xOf(p.key)} cy=${yOf(p.value)} r=${p.key === selected ? 6 : dots === line ? 3 : 2.4}
-        fill=${p.key === selected ? '#fff' : color} fill-opacity=${p.key === selected || dots === line ? 1 : 0.55}
+        fill=${p.key === selected ? '#ece7dc' : dotColor || color} fill-opacity=${p.key === selected || dots === line ? 1 : 0.55}
         stroke=${p.key === selected ? color : 'none'} stroke-width="3" />`)}
       ${sel ? html`<line x1=${xOf(sel.key)} x2=${xOf(sel.key)} y1=${padT} y2=${base} stroke="rgba(255,255,255,0.4)" stroke-dasharray="4 4" />` : null}
       ${xLabels.map((l, i) => html`<text key=${`x${i}`} x=${l.x} y=${height - 6}

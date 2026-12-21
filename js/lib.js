@@ -8,15 +8,15 @@ export const KINDS = {
 export const KIND_ORDER = Object.keys(KINDS)
 
 export const MUSCLES = {
-  chest: { title: 'Chest', color: '#FF5A5F', short: 'CH' },
-  back: { title: 'Back', color: '#3DA5FF', short: 'BK' },
-  shoulders: { title: 'Shoulders', color: '#FF9F1C', short: 'SH' },
-  arms: { title: 'Arms', color: '#FF4FA3', short: 'AR' },
-  legs: { title: 'Legs', color: '#9B6BFF', short: 'LG' },
-  glutes: { title: 'Glutes', color: '#D58CFF', short: 'GL' },
-  core: { title: 'Core', color: '#FACC15', short: 'CO' },
-  cardio: { title: 'Cardio', color: '#2DD4BF', short: 'CA' },
-  fullBody: { title: 'Full Body', color: '#A3E635', short: 'FB' },
+  chest: { title: 'Chest', color: '#C4A46C', short: 'CH' },
+  back: { title: 'Back', color: '#E4DED2', short: 'BK' },
+  shoulders: { title: 'Shoulders', color: '#8C7550', short: 'SH' },
+  arms: { title: 'Arms', color: '#A39D90', short: 'AR' },
+  legs: { title: 'Legs', color: '#DCC594', short: 'LG' },
+  glutes: { title: 'Glutes', color: '#6F6A61', short: 'GL' },
+  core: { title: 'Core', color: '#6A5738', short: 'CO' },
+  cardio: { title: 'Cardio', color: '#C9C3B6', short: 'CA' },
+  fullBody: { title: 'Full Body', color: '#4C463C', short: 'FB' },
 }
 export const MUSCLE_ORDER = Object.keys(MUSCLES)
 

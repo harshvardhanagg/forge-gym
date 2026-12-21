@@ -11,10 +11,10 @@ import { BodyScreen, LogWeightSheet } from './screens/body.js'
 import { EditExerciseSheet, LibrarySheet, SettingsScreen } from './screens/settings.js'
 
 const TABS = [
-  ['workout', 'Workout', 'dumbbell', ['#c6ff3d', '#3dffb4']],
-  ['progress', 'Progress', 'chart', ['#ff8a3d', '#ff3d7f']],
-  ['body', 'Body', 'scale', ['#38bdf8', '#818cf8']],
-  ['settings', 'Settings', 'sliders', ['#818cf8', '#c6ff3d']],
+  ['workout', 'Workout', 'dumbbell', ['#c4a46c', '#c4a46c']],
+  ['progress', 'Progress', 'chart', ['#c4a46c', '#c4a46c']],
+  ['body', 'Body', 'scale', ['#c4a46c', '#c4a46c']],
+  ['settings', 'Settings', 'sliders', ['#c4a46c', '#c4a46c']],
 ]
 
 function ActionSheet({ title, actions }) {
@@ -68,8 +68,8 @@ function RestBar() {
     setUI({ rest: { end, total: Math.max(rest.total + delta, (end - Date.now()) / 1000) } })
   }
   return html`<div class="restbar glass">
-    <${Ring} p=${remaining / rest.total} size=${36} w=${4} colors=${['#38bdf8', '#818cf8']} glow=${false}>
-      <${Icon} n="timer" s=${14} w=${2.6} color="#38bdf8" />
+    <${Ring} p=${remaining / rest.total} size=${36} w=${3} colors=${['#c4a46c', '#c4a46c']} glow=${false}>
+      <${Icon} n="timer" s=${14} w=${2.6} color="#c4a46c" />
     <//>
     <div class="grow">
       <div class="rest-label">REST</div>
@@ -163,5 +163,9 @@ function applyLaunchParams() {
 render(html`<${App} />`, document.getElementById('app'))
 
 if ('serviceWorker' in navigator && !isDemo && location.protocol === 'https:') {
+  const updating = Boolean(navigator.serviceWorker.controller)
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (updating) location.reload()
+  })
   navigator.serviceWorker.register('./sw.js').catch(() => {})
 }

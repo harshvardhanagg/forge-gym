@@ -142,7 +142,7 @@ function ExerciseCard({ dayKeyStr, day, entry, position, unit }) {
     haptic()
   }
 
-  return html`<div class=${`card ${complete ? 'tint done-card' : ''}`} style="--tint:#c6ff3d;padding:14px;border-radius:26px">
+  return html`<div class=${`card ${complete ? 'tint done-card' : ''}`} style="padding:14px">
     <div class="ex-head">
       <${Badge} muscle=${exercise.muscle} />
       <div class="grow">
@@ -222,11 +222,11 @@ function WeekStrip({ selected, today, mondayFirst }) {
         return html`<button key=${key} class=${`day press ${on ? 'on' : ''} ${key === today ? 'today' : ''}`} onClick=${() => select(key)}>
           <span class="day-letter">${fmtDate(key, { weekday: 'narrow' })}</span>
           <span class="day-num">
-            ${counts.total ? html`<${Ring} p=${counts.progress} size=${34} w=${3} glow=${false}
-              colors=${on ? ['rgba(0,0,0,.75)', 'rgba(0,0,0,.75)'] : ['#c6ff3d', '#3dffb4']} />` : null}
+            ${counts.total ? html`<${Ring} p=${counts.progress} size=${34} w=${2} glow=${false}
+              colors=${on ? ['#c4a46c', '#c4a46c'] : ['#c4a46c', '#c4a46c']} />` : null}
             <span style="position:relative">${Number(key.slice(8))}</span>
           </span>
-          <span class="day-dot" style=${`background:${dayFinished(day) ? (on ? '#000' : 'var(--volt)') : 'transparent'}`} />
+          <span class="day-dot" style=${`background:${dayFinished(day) ? 'var(--accent)' : 'transparent'}`} />
         </button>`
       })}
     </div>
@@ -241,8 +241,8 @@ function DaySummary({ dayKeyStr, day, unit }) {
   const previousVolume = templateKey ? dayVolume(state, state.days[templateKey]) : 0
   const finished = dayFinished(day)
   const delta = previousVolume > 0 ? (volume - previousVolume) / previousVolume : 0
-  return html`<div class="card big tint summary" style="--tint:#c6ff3d">
-    <${Ring} p=${counts.progress} size=${92} w=${11}>
+  return html`<div class="card big tint summary" style="--tint:#c4a46c">
+    <${Ring} p=${counts.progress} size=${88} w=${6}>
       <span class="ring-pct">${Math.round(counts.progress * 100)}%</span>
       <span class="ring-sub" style=${finished ? 'color:var(--volt)' : ''}>${finished ? 'crushed' : 'done'}</span>
     <//>
@@ -363,7 +363,7 @@ export function WorkoutScreen() {
       <${DaySummary} dayKeyStr=${selected} day=${day} unit=${unit} />
       ${day.entries.map((entry, i) => html`<${ExerciseCard} key=${entry.id} dayKeyStr=${selected} day=${day} entry=${entry} position=${i} unit=${unit} />`)}
       <button class="add-ex press" onClick=${() => openSheet('picker', { day: selected })}><${Icon} n="plus" s=${20} w=${2.6} />Add Exercise</button>
-      ${dayFinished(day) ? html`<div class="card tint finish" style="--tint:#ff8a3d">
+      ${dayFinished(day) ? html`<div class="card tint finish" style="--tint:#c4a46c">
         <span style="color:var(--ember)"><${Icon} n="sparkles" s=${30} /></span>
         <div><b>Workout complete!</b><span>${dayCounts(day).done} sets · ${fmtCompact(dayVolume(state, day), unit)} ${units(unit).w} lifted. Same time next week.</span></div>
       </div>` : null}

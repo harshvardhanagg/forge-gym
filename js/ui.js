@@ -82,7 +82,7 @@ export function useWidth() {
 }
 
 let gradientCounter = 0
-export function Ring({ p = 0, size = 92, w = 11, colors = ['#c6ff3d', '#3dffb4'], glow = true, children }) {
+export function Ring({ p = 0, size = 92, w = 11, colors = ['#c4a46c', '#c4a46c'], glow = false, children }) {
   const id = useMemo(() => `ring${++gradientCounter}`, [])
   const r = (size - w) / 2
   const circumference = 2 * Math.PI * r
@@ -92,7 +92,7 @@ export function Ring({ p = 0, size = 92, w = 11, colors = ['#c6ff3d', '#3dffb4']
       <defs><linearGradient id=${id} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color=${colors[0]} /><stop offset="1" stop-color=${colors[1]} />
       </linearGradient></defs>
-      <circle cx=${size / 2} cy=${size / 2} r=${r} fill="none" stroke="rgba(255,255,255,0.09)" stroke-width=${w} />
+      <circle cx=${size / 2} cy=${size / 2} r=${r} fill="none" stroke="rgba(236,231,220,0.1)" stroke-width=${w} />
       <circle class="ring-arc" cx=${size / 2} cy=${size / 2} r=${r} fill="none" stroke=${`url(#${id})`} stroke-width=${w}
         stroke-linecap="round" stroke-dasharray=${circumference} stroke-dashoffset=${circumference * (1 - clamped)}
         opacity=${clamped > 0 ? 1 : 0} />

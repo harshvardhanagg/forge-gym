@@ -75,18 +75,18 @@ export function SettingsScreen() {
       <h1 class="title">Settings</h1>
     </div></header>
 
-    ${standalone ? null : html`<div class="card tint stack" style="--tint:#c6ff3d;gap:8px">
+    ${standalone ? null : html`<div class="card tint stack" style="--tint:#c4a46c;gap:8px">
       <div class="row"><span style="color:var(--volt)"><${Icon} n="share" s=${22} /></span><b>Install on your iPhone</b></div>
       <div class="small muted" style="line-height:1.5">Open this page in Safari, tap <b style="color:#fff">Share</b>, then <b style="color:#fff">Add to Home Screen</b>. Forge then opens full-screen from its own icon and works offline. Anything logged in a browser tab stays in that browser; use Export and Restore below to move it into the app.</div>
     </div>`}
 
     <div class="label">Units</div>
-    <${Seg} items=${[['metric', 'kg · km'], ['imperial', 'lb · mi']]} value=${unit} onChange=${changeUnit} tint="#818cf8" />
+    <${Seg} items=${[['metric', 'kg · km'], ['imperial', 'lb · mi']]} value=${unit} onChange=${changeUnit} tint="#c4a46c" />
 
     <div class="label">Training</div>
     <div class="card flush list-card">
       <${Row} label="Week starts on">
-        <div style="width:150px"><${Seg} items=${[[true, 'Mon'], [false, 'Sun']]} value=${settings.mondayFirst} onChange=${v => set({ mondayFirst: v })} tint="#818cf8" /></div>
+        <div style="width:150px"><${Seg} items=${[[true, 'Mon'], [false, 'Sun']]} value=${settings.mondayFirst} onChange=${v => set({ mondayFirst: v })} tint="#c4a46c" /></div>
       <//>
       <${Row} label="Rest timer after each set"><${Switch} on=${settings.restOn} onChange=${v => set({ restOn: v })} /><//>
       ${settings.restOn ? html`<${Row} label="Rest duration">
