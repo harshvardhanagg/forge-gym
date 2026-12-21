@@ -306,7 +306,7 @@ function InstallHint() {
   if (standalone || hidden || (isDemo && !params.has('install'))) return null
   return html`<div class="install glass">
     <span style="color:var(--volt)"><${Icon} n="share" s=${24} /></span>
-    <div class="grow">Install Forge: tap <b>Share</b>, then <b>Add to Home Screen</b>. It opens full-screen and works offline.</div>
+    <div class="grow">Install Forge first: tap <b>Share</b>, then <b>Add to Home Screen</b>, and log your workouts in the app. Each browser and the installed app keep their own separate data.</div>
     <button class="icon-btn press" onClick=${() => { localStorage.setItem('forge.installHint', 'hidden'); setHidden(true) }}><${Icon} n="x" s=${14} w=${2.8} /></button>
   </div>`
 }

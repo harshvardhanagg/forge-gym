@@ -77,7 +77,7 @@ export function SettingsScreen() {
 
     ${standalone ? null : html`<div class="card tint stack" style="--tint:#c6ff3d;gap:8px">
       <div class="row"><span style="color:var(--volt)"><${Icon} n="share" s=${22} /></span><b>Install on your iPhone</b></div>
-      <div class="small muted" style="line-height:1.5">Open this page in Safari, tap <b style="color:#fff">Share</b>, then <b style="color:#fff">Add to Home Screen</b>. Forge then opens full-screen from its own icon and works offline.</div>
+      <div class="small muted" style="line-height:1.5">Open this page in Safari, tap <b style="color:#fff">Share</b>, then <b style="color:#fff">Add to Home Screen</b>. Forge then opens full-screen from its own icon and works offline. Anything logged in a browser tab stays in that browser; use Export and Restore below to move it into the app.</div>
     </div>`}
 
     <div class="label">Units</div>
@@ -118,7 +118,7 @@ export function SettingsScreen() {
       <${Row} label="Restore from backup" onClick=${() => fileInput.current?.click()}><span style="color:var(--volt)"><${Icon} n="download" s=${18} /></span><//>
     </div>
     <input ref=${fileInput} type="file" accept="application/json,.json" style="display:none" onChange=${onImport} />
-    <div class="small faint" style="margin:-6px 6px 0;line-height:1.45">Your data is stored privately on this iPhone. Export a backup now and then, for example to iCloud Drive.</div>
+    <div class="small faint" style="margin:-6px 6px 0;line-height:1.45">Your data is stored only here, in this app on this device. Browsers and the installed app don't share it, so to move it, export a backup here and restore it in the other one. Exporting now and then also keeps a safe copy, for example in iCloud Drive.</div>
 
     <div class="label">Data</div>
     <div class="card flush list-card">

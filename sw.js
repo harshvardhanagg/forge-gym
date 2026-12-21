@@ -1,4 +1,4 @@
-const CACHE = 'forge-v1'
+const CACHE = 'forge-v2'
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './css/screens.css',
   './js/app.js', './js/lib.js', './js/store.js', './js/demo.js', './js/ui.js', './js/charts.js', './js/vendor/preact-htm.js',
