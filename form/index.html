@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121211">
+  <meta name="robots" content="noindex">
+  <title>Squat form · Forge</title>
+  <link rel="icon" type="image/png" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/screens.css">
+  <link rel="stylesheet" href="form.css">
+  <script type="module">
+    import { html, render } from '../js/vendor/preact-htm.js'
+    import { FormGuide } from './guide.js'
+    import squat from './content/squat.js'
+    render(html`<${FormGuide} content=${squat} back=${{ href: '../', label: 'Forge' }} />`, document.getElementById('app'))
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>This guide needs JavaScript to run.</noscript>
+</body>
+</html>
