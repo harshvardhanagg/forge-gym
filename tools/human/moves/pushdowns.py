@@ -89,7 +89,8 @@ class Pushdown(Standing):
         if p <= 0:
             return {}
         drift, settle = smooth(p / 0.74), smooth((p - 0.76) / 0.24)
-        return {'ahead': mix(mix(pinned, 43, drift), pinned, settle), 'bend': mix(mix(2, 110, drift), 90, settle)}
+        late = 6 * np.sin(np.pi * min(p / 0.75, 1))           # the elbows follow a little behind, which keeps his hands out of the column
+        return {'ahead': mix(mix(pinned, 43, drift) - late, pinned, settle), 'bend': mix(mix(2, 110, drift), 90, settle)}
 
     def measure(self, b, u, t):
         return {'elbow': b.elbow_angle('L'), 'lean': b.lean()}

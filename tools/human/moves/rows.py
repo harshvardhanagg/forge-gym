@@ -161,7 +161,7 @@ class TBarRow(BentRow):
     numbers = [('{lean:max}°', 'forward lean'), ('{elbow:far}°', 'elbow bend'), ('12 cm', 'between hands'), ('2 s', 'lowering')]
     show = {'stand': {'mark': ['spine02'], 'at': 2.2}, 'round': {'mark': ['spine03']}, 'short': {'mark': ['lowerarm01.L']}}
     mistakes = {
-        'stand': lambda u, t, ex: {'rise': smooth(u / 0.7)},
+        'stand': lambda u, t, ex: {'rise': smooth(u / 0.85)},
         # Folded this far, the plates meet his chest before the handle reaches his belly.
         'round': lambda u, t, ex: {'hump': smooth(t / 0.7) * (1 - smooth((t - 3.9) / 0.6)), 'pull': 0.62},
         'short': lambda u, t, ex: {'pull': 0.5, 'squeeze': 0.0},
@@ -480,7 +480,7 @@ class SeatedRowMachine(Exercise):
         'leave': lambda u, t, ex: {'away': smooth((u - 0.30) / 0.6)},
         'shrug': lambda u, t, ex: {'shrug': smooth(u / 0.35)},
         # The weight snaps back in 0.6 s, drags the shoulders forward, and he gathers himself before the next pull.
-        'rush': lambda u, t, ex: {'pull': u if t < 2.8 else 1 - min((t - 2.8) / 0.6, 1) ** 1.8, 'yank': smooth((t - 3.1) / 0.35) * (1 - smooth((t - 4.1) / 1.1))},
+        'rush': lambda u, t, ex: {'pull': u if t < 2.8 else 1 - smooth((t - 2.8) / 0.6), 'yank': smooth((t - 3.1) / 0.35) * (1 - smooth((t - 4.1) / 1.1))},
     }
 
     def setup(self, b):

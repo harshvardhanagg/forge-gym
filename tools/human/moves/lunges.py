@@ -82,7 +82,7 @@ class BulgarianSplitSquat(Lunge):
     numbers = [('{knee:max}°', 'front knee bend'), ('{lean:max}°', 'torso lean'), ('44 cm', 'bench height'), ('2.5 s', 'lowering')]
     show = {'close': {'mark': ['lowerleg01.L']}, 'knee': {'view': 'front', 'mark': ['lowerleg01.L']}, 'fold': {'mark': ['spine02']}}
     mistakes = {
-        'close': lambda u, t, ex: {'near': 0.27, 'heel': 11 * smooth((u - 0.35) / 0.5), 'hip_z': -0.13 * u - 0.10,
+        'close': lambda u, t, ex: {'near': 0.27, 'heel': 11 * smooth((u - 0.35) / 0.5), 'hip_z': -0.02 * u - 0.10, 'hip_y': 0.06 * u,
                                    'hip_x': 0.025 * np.sin(2 * np.pi * t / 2.5)},
         'knee': lambda u, t, ex: {'cave': 0.080 * late(ex, t), 'hip_x': 0.03 * late(ex, t)},
         'fold': lambda u, t, ex: {'lean': 32 * smooth(u / 0.8) + 10 * late(ex, t), 'round_back': 15 * smooth(u / 0.8)},

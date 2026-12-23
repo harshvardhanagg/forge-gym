@@ -4,6 +4,7 @@ files the app saves for offline use (form/files.json, with a matching cache name
 Run: python3 tools/content.py            (expects the notes in ~/Developer/ForgeAssets/research)
 """
 import glob
+import gzip
 import hashlib
 import json
 import os
@@ -13,12 +14,18 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 NOTES = os.environ.get('FORGE_RESEARCH', os.path.expanduser('~/Developer/ForgeAssets/research'))
 
 
+def measured(key):
+    """The numbers taken from the animation, so the page shows the same ones before and after the lifter has loaded."""
+    data = gzip.open(os.path.join(ROOT, 'form', 'data', 'moves', f'{key}.bin')).read()
+    return json.loads(data[8:8 + int.from_bytes(data[4:8], 'little')])['numbers']
+
+
 def guide(d):
     out = {
         'id': d['id'], 'name': d.get('title') or d['name'], 'kicker': d['kicker'], 'captions': d['captions'],
         'steps': [{k: s[k] for k in ('title', 'phase', 'text', 'view', 'at') if s.get(k)} for s in d['steps']],
         'mistakes': [{k: m[k] for k in ('id', 'title', 'why', 'fix')} for m in d['mistakes']],
-        'muscles': d['muscles'], 'numbers': d['numbers'],
+        'muscles': d['muscles'], 'numbers': measured(d['id']) or d['numbers'],
         'sources': [[s['name'], s['url'], s['what']] for s in d['sources']],
     }
     if d.get('numbersNote'):

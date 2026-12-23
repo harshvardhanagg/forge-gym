@@ -80,14 +80,15 @@ class Deadlift(BarHinge):
     clock = Rep('lift-first', ready=1.0, first=1.5, hold=0.5, second=2.0, dip=0.3)
     stance, toes, grip = 0.15, 10, 0.30
     include = BarHinge.floor_pull
-    keys = [(0, 62.2, 91, -0.262, 0.085), (0.1, 66.3, 71.2, -0.286, 0.085), (0.21, 67, 54.8, -0.259, 0.085), (0.33, 61.9, 44.4, -0.237, 0.085),
+    # From the floor to the knees the back hardly changes its angle: hips and chest rise together.
+    keys = [(0, 72, 75, -0.288, 0.080), (0.1, 70.5, 65, -0.281, 0.081), (0.21, 66.9, 54.8, -0.261, 0.083), (0.33, 61.9, 44.4, -0.237, 0.085),
             (0.46, 53.9, 34.8, -0.217, 0.085), (0.59, 40.7, 29.5, -0.177, 0.085), (0.73, 24, 23.6, -0.133, 0.094), (0.87, 10.4, 14, -0.09, 0.1035),
             (1, 0, 2.5, -0.049, 0.106)]
     numbers = [('30 cm', 'between your feet'), ('{knee:start}°', 'knee bend at the start'), ('{lean:start}°', 'torso lean at the start'), ('2 s', 'lowering')]
     show = {'round-back': {'mark': ['spine04']}, 'hips-first': {'mark': ['upperleg01.L']}, 'bar-drift': {'mark': ['wrist.L']}}
     mistakes = {
         'round-back': lambda u, t, ex: part(smooth((t - 0.35) / 0.65) * smooth((ex.clock.duration - t) / 0.5) * (1 - smooth((u - 0.5) / 0.4)), round_back=50),
-        'hips-first': lambda u, t, ex: part(smooth((t - 0.6) / 0.7) * (1 - smooth((u - 0.25) / 0.65)) * (t < 2.75), knees=-36, shift=-0.02),
+        'hips-first': lambda u, t, ex: part(smooth((t - 0.6) / 0.7) * (1 - smooth((u - 0.25) / 0.65)) * (t < 2.75), knees=-44, shift=-0.02),
         'bar-drift': lambda u, t, ex: part(smooth(u / 0.1) * (1 - smooth((u - 0.6) / 0.35)), drift=0.10, heel=4, shift=0.02),
     }
     guides = [

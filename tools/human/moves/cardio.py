@@ -405,7 +405,7 @@ class Cycling(Exercise):
     show = {'low': {'mark': ['lowerleg01.L']}, 'high': {'view': 'back', 'mark': ['upperleg01.L', 'upperleg01.R']}, 'hunch': {'mark': ['shoulder01.L']}}
     mistakes = {
         'low': lambda u, t, ex: dict(raised=-0.08, pelvis=13.0, chest=33.0, splay=0.42),
-        'high': lambda u, t, ex: dict(raised=0.08, point=20.0, rock=9.0, slide=0.035),
+        'high': lambda u, t, ex: dict(raised=0.068, pelvis=29.0, chest=40.0, nod=3.0, point=20.0, rock=9.0, slide=0.035),      # he leans further to reach the bars
         'hunch': lambda u, t, ex: dict(pelvis=-10.0, chest=58.0, nod=-6.0, shrug=22.0, wrist=38.0, lock=1.0, spread=(0.10, 0.28, 0.55, 0.85, 1.0)),
     }
     guides = [

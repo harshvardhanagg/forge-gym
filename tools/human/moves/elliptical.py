@@ -75,7 +75,7 @@ def trainer(g):
     w.rod(BAR - LEFT * 0.185, BAR + LEFT * 0.185, 0.0155, 'rubber', ghost=False)
     for side in (1, -1):
         w.rod(BAR + LEFT * side * 0.185, BAR + LEFT * side * 0.194, 0.0175, 'brass', ghost=False)
-    face = Placed(w, top + [0, 0.075, -0.010], rx(-30))
+    face = Placed(w, top + [0, 0.075, -0.010], rx(30))              # leans back to face his eyes
     face.box((0.30, 0.225, 0.045), (0, 0, 0), None, m='plastic', r=0.020)
     face.box((0.225, 0.130, 0.005), (0, 0.022, -0.0225), None, m='screen', r=0.0024)
     for i, tall in enumerate((0.026, 0.044, 0.060, 0.040, 0.068, 0.052, 0.030)):

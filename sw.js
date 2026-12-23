@@ -1,5 +1,5 @@
 const CACHE = 'forge-v4'
-const GUIDES = 'forge-guides-831f4d75' // set by tools/content.py whenever a guide changes
+const GUIDES = 'forge-guides-30b89fed' // set by tools/content.py whenever a guide changes
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './css/screens.css',
   './js/app.js', './js/lib.js', './js/bmi.js', './js/store.js', './js/demo.js', './js/ui.js', './js/charts.js', './js/guides.js', './js/guide-names.js',
