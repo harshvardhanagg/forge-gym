@@ -2,6 +2,7 @@
 
 Run: uv run --no-project --with numpy --with scipy --with pillow python tools/human/build_human.py
 """
+import gzip
 import json
 import os
 import sys
@@ -127,6 +128,32 @@ def keep_clear(points, body, normals, gap):
         height = np.minimum(height, above[:, 0])
         points = points + normals[near[:, 0]] * np.clip(gap - height, 0, None)[:, None]
     return points
+
+
+def soften_shoulders(metres, weights, quads, centre=(0.205, 1.43, 0.015), radius=0.22):
+    """Blend skin weights around the shoulder, so the chest and deltoid do not crease when the arm goes behind the body."""
+    reach = np.linalg.norm(np.stack([np.abs(metres[:, 0]), metres[:, 1], metres[:, 2]], axis=1) - centre, axis=1)
+    near = np.clip(1.6 * (1 - reach / radius), 0, 1)[:, None]
+    return weights + (relax(weights, quads, 30) - weights) * near
+
+
+def shoe_weights(metres, weights, order, heads):
+    """A shoe is stiff: the sole and heel follow the foot, the front bends at the ball, and only the collar gives with the shin."""
+    out = np.zeros_like(weights)
+    for side, sign in (('L', 1), ('R', -1)):
+        ankle, ball = heads[f'foot.{side}'], heads[f'toe3-1.{side}']
+        ahead = (ball - ankle) * [1, 0, 1]
+        reach = np.linalg.norm(ahead)
+        toe = soft_step(((metres - ankle) @ (ahead / reach) - reach + 0.030) / 0.045)
+        shin = soft_step((metres[:, 1] - 0.088) / 0.080)
+        new = np.zeros_like(weights)
+        new[:, order.index(f'lowerleg02.{side}')] = shin
+        new[:, order.index(f'toe3-1.{side}')] = (1 - shin) * toe
+        new[:, order.index(f'foot.{side}')] = (1 - shin) * (1 - toe)
+        sock = soft_step((metres[:, 1] - 0.165) / 0.06)[:, None]      # the top of the sock keeps meeting the leg
+        mine = metres[:, 0] * sign > 0
+        out[mine] = (new * (1 - sock) + weights * sock)[mine]
+    return out
 
 
 def build_shorts(human, body, body_normals, body_weights, scale):
@@ -285,9 +312,11 @@ def write_bin(name, parts, meta):
     os.makedirs(OUT, exist_ok=True)
     text = json.dumps(header, separators=(',', ':')).encode()
     text += b' ' * (-(len(text) + 8) % 4)
-    with open(os.path.join(OUT, name), 'wb') as handle:
-        handle.write(b'FRG1' + len(text).to_bytes(4, 'little') + text + bytes(blob))
-    return os.path.getsize(os.path.join(OUT, name))
+    target = os.path.join(OUT, name)
+    with open(target + '.part', 'wb') as handle:
+        handle.write(gzip.compress(b'FRG1' + len(text).to_bytes(4, 'little') + text + bytes(blob), 9, mtime=0))
+    os.replace(target + '.part', target)
+    return os.path.getsize(target)
 
 
 def build():
@@ -304,20 +333,22 @@ def build():
 
     body = Fitted(human, 'proxymeshes', 'male_muscle_13290')
     quads, uv_quads = body.faces
-    skin = body.transfer(weights)
+    skin = soften_shoulders(body.verts * scale, body.transfer(weights), quads)
     normals = vertex_normals(body.verts, quads)
     shorts, waist, hem = build_shorts(human, body.verts, normals, skin, scale)
     under_shoe = np.isin(body.index, list(shoes.deleted)).all(axis=1)
     y, x = body.verts[:, 1], np.abs(body.verts[:, 0])
     under_shorts = (y < waist - 0.16) & (y > hem + 0.95) & (x < 2.6)
-    hidden = under_shoe[quads].all(axis=1) | under_shorts[quads].all(axis=1)
+    under_sock = y * scale < 0.212          # the sock reaches 0.24 m, so they still overlap at its top
+    hidden = (under_shoe | under_sock)[quads].all(axis=1) | under_shorts[quads].all(axis=1)
     parts = {'body': pack(body.verts * scale, normals, body.uvs, skin, quads[~hidden], uv_quads[~hidden])}
     parts['_skin'] = pack(body.verts * scale, normals, body.uvs, skin, quads, uv_quads)
     parts['under'] = pack(body.verts * scale, normals, body.uvs, skin, quads[under_shorts[quads].all(axis=1)],
                           uv_quads[under_shorts[quads].all(axis=1)])
 
     sq, suv = shoes.faces
-    parts['shoes'] = pack(shoes.verts * scale, vertex_normals(shoes.verts, sq), shoes.uvs, shoes.transfer(weights), sq, suv)
+    soles = shoe_weights(shoes.verts * scale, shoes.transfer(weights), order, {b: human.head(b) * scale for b in order})
+    parts['shoes'] = pack(shoes.verts * scale, vertex_normals(shoes.verts, sq), shoes.uvs, soles, sq, suv)
     for key, folder, name in (('hair', 'hair', 'short02'), ('eyes', 'eyes', 'high-poly'),
                               ('brows', 'eyebrows', 'eyebrow001'), ('lashes', 'eyelashes', 'eyelashes01')):
         item = Fitted(human, folder, name)
@@ -341,6 +372,8 @@ def build():
     heads = [heads[b].round(6).tolist() for b in order]
     tails = [(human.tail(b) * scale).round(5).tolist() for b in order]
     meta = {'bones': order, 'parents': parents, 'heads': heads, 'tails': tails, 'height': HEIGHT}
+    from paint import muscle_anchors
+    meta['muscles'] = muscle_anchors(meta, parts['_skin'])
     return human, weights, parts, meta, scale
 
 

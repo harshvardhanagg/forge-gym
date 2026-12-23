@@ -1,11 +1,14 @@
+// Rebuild: copy this to a folder with three and esbuild installed as entry.js, then
+//   npx esbuild entry.js --bundle --format=esm --minify --target=es2021 --legal-comments=none \
+//     --banner:js="/* three.js r188 - MIT License - https://threejs.org/license */" --outfile=js/vendor/three.js
 export {
-  ACESFilmicToneMapping, AdditiveBlending, AgXToneMapping, AmbientLight, BackSide, Bone, BoxGeometry, BufferAttribute, BufferGeometry,
-  CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Euler,
-  Float32BufferAttribute, FrontSide, Group, HemisphereLight, LatheGeometry, Line, LineBasicMaterial, LineDashedMaterial,
-  LinearFilter, LinearMipmapLinearFilter, MathUtils, Matrix3, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  NeutralToneMapping, NoColorSpace, NoToneMapping, PCFShadowMap, PCFSoftShadowMap, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Quaternion,
-  RepeatWrapping, RingGeometry, SRGBColorSpace, Scene, ShaderChunk, ShadowMaterial, Skeleton, SkinnedMesh, SphereGeometry, SpotLight,
-  TextureLoader, TorusGeometry, TubeGeometry, VSMShadowMap, Vector2, Vector3, Vector4, WebGLRenderer, REVISION,
+  ACESFilmicToneMapping, Bone, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight,
+  DoubleSide, Euler, Float32BufferAttribute, Group, HemisphereLight, LatheGeometry, LinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial,
+  MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, PCFShadowMap, PMREMGenerator, PerspectiveCamera, Quaternion, Raycaster,
+  RepeatWrapping, RingGeometry, SRGBColorSpace, Scene, ShaderChunk, Skeleton, SkinnedMesh, SphereGeometry, TextureLoader, Triangle, Vector2, Vector3,
+  Vector4, WebGLRenderer, REVISION,
 } from 'three'
 export { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 export { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+export { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+export { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'

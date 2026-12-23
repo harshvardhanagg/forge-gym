@@ -3,7 +3,8 @@ import {
   KINDS, KIND_ORDER, MUSCLES, MUSCLE_ORDER, addDays, dayCounts, dayKey, dayTitle, dayVolume, fmtCompact, fmtDate,
   fmtDuration, lastSession, recentDistinct, uid, units,
 } from '../lib.js'
-import { closeSheet, getState, update } from '../store.js'
+import { guideFor } from '../guides.js'
+import { closeSheet, getState, openGuide, update } from '../store.js'
 import { Badge, Empty, Icon, Ring, Seg, Sheet, haptic } from '../ui.js'
 import { addExercisesToDay, copyWorkoutInto } from './workout.js'
 
@@ -89,11 +90,15 @@ export function ExercisePicker({ day }) {
         <div class="group-title" style=${`--c:${MUSCLES[m].color}`}>${MUSCLES[m].title}</div>
         <div class="card flush" style="border-radius:20px">${items.map(ex => {
           const position = picked.indexOf(ex.id)
-          return html`<button key=${ex.id} class="pick-row" onClick=${() => toggle(ex.id)}>
-            <${Badge} muscle=${ex.muscle} sm />
-            <span class="grow"><div class="pick-name">${ex.name}</div><div class="pick-sub">${detail(ex)}</div></span>
-            <span class=${`pick-mark ${position >= 0 ? 'on' : ''}`}>${position >= 0 ? position + 1 : ''}</span>
-          </button>`
+          const guide = guideFor(ex.name)
+          return html`<div key=${ex.id} class="pick-line">
+            <button class="pick-row" onClick=${() => toggle(ex.id)}>
+              <${Badge} muscle=${ex.muscle} sm />
+              <span class="grow"><div class="pick-name">${ex.name}</div><div class="pick-sub">${detail(ex)}</div></span>
+              <span class=${`pick-mark ${position >= 0 ? 'on' : ''}`}>${position >= 0 ? position + 1 : ''}</span>
+            </button>
+            ${guide ? html`<button class="pick-form press" aria-label=${`How to do ${ex.name}`} onClick=${() => openGuide(guide)}><${Icon} n="form" s=${19} w=${1.8} /></button>` : null}
+          </div>`
         })}</div>
       </div>`)}
       ${!groups.length && !q ? html`<${Empty} icon="search" title="No exercises" text="Create one with the New button." />` : null}

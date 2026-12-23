@@ -1,8 +1,10 @@
 import { html, useRef, useState } from '../vendor/preact-htm.js'
 import { KINDS, KIND_ORDER, MUSCLES, MUSCLE_ORDER, dayKey, dispW, fmtDuration, fmtPlain, newState, sessionsFor, storeW, units } from '../lib.js'
+import { heightLimits, savedHeight } from '../bmi.js'
 import { buildDemoState } from '../demo.js'
 import { closeSheet, getState, openSheet, replaceState, setUI, showToast, update } from '../store.js'
 import { Badge, Icon, Seg, Sheet, Switch, haptic } from '../ui.js'
+import { HeightInput } from './body.js'
 import { NewExerciseForm } from './workout-sheets.js'
 
 const REST_OPTIONS = [30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
@@ -40,6 +42,7 @@ export function SettingsScreen() {
   const unit = settings.unit
   const fileInput = useRef(null)
   const [goalText, setGoalText] = useState(settings.goalKg ? fmtPlain(dispW(settings.goalKg, unit), 1) : '')
+  const [oddHeight, setOddHeight] = useState(false)
   const empty = !Object.keys(state.days).length && !Object.keys(state.weights).length
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
   const set = patch => update(s => Object.assign(s.settings, patch))
@@ -47,6 +50,11 @@ export function SettingsScreen() {
   const changeUnit = next => {
     set({ unit: next })
     setGoalText(settings.goalKg ? fmtPlain(dispW(settings.goalKg, next), 1) : '')
+    setOddHeight(false)
+  }
+  const changeHeight = cm => {
+    setOddHeight(cm === null)
+    if (cm !== null) set({ heightCm: cm })
   }
   const onImport = async e => {
     const file = e.target.files?.[0]
@@ -97,9 +105,12 @@ export function SettingsScreen() {
       <${Row} label="Exercise library" onClick=${() => openSheet('library')}>
         <span class="muted small">${Object.keys(state.exercises).length}</span><span class="faint"><${Icon} n="chevR" s=${14} w=${2.8} /></span>
       <//>
+      <${Row} label="Form guides">
+        <span class="muted small">${localStorage.getItem('forge.guides') ? 'Saved for offline use' : navigator.onLine === false ? 'Need a connection to save' : 'Saving for offline use'}</span>
+      <//>
     </div>
 
-    <div class="label">Body weight</div>
+    <div class="label">Body</div>
     <div class="card flush list-card">
       <${Row} label="Goal weight">
         <input inputmode="decimal" placeholder="None" value=${goalText} style="width:90px"
@@ -110,7 +121,10 @@ export function SettingsScreen() {
           }} />
         <span class="muted">${units(unit).w}</span>
       <//>
+      <${Row} label="Height"><${HeightInput} key=${unit} cm=${savedHeight(settings)} unit=${unit} onChange=${changeHeight} empty="None" /><//>
     </div>
+    <div class="small faint" style="margin:-6px 6px 0;line-height:1.45">${oddHeight ? `Enter a height between ${heightLimits(unit)}.`
+      : 'Height is only used for the BMI on your Body tab.'}</div>
 
     <div class="label">Backup</div>
     <div class="card flush list-card">

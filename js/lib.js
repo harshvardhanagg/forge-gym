@@ -8,15 +8,15 @@ export const KINDS = {
 export const KIND_ORDER = Object.keys(KINDS)
 
 export const MUSCLES = {
-  chest: { title: 'Chest', color: '#C4A46C', short: 'CH' },
-  back: { title: 'Back', color: '#E4DED2', short: 'BK' },
-  shoulders: { title: 'Shoulders', color: '#8C7550', short: 'SH' },
-  arms: { title: 'Arms', color: '#A39D90', short: 'AR' },
-  legs: { title: 'Legs', color: '#DCC594', short: 'LG' },
-  glutes: { title: 'Glutes', color: '#6F6A61', short: 'GL' },
-  core: { title: 'Core', color: '#6A5738', short: 'CO' },
-  cardio: { title: 'Cardio', color: '#C9C3B6', short: 'CA' },
-  fullBody: { title: 'Full Body', color: '#4C463C', short: 'FB' },
+  chest: { title: 'Chest', color: '#C4A46C' },
+  back: { title: 'Back', color: '#E4DED2' },
+  shoulders: { title: 'Shoulders', color: '#8C7550' },
+  arms: { title: 'Arms', color: '#A39D90' },
+  legs: { title: 'Legs', color: '#DCC594' },
+  glutes: { title: 'Glutes', color: '#6F6A61' },
+  core: { title: 'Core', color: '#6A5738' },
+  cardio: { title: 'Cardio', color: '#C9C3B6' },
+  fullBody: { title: 'Full Body', color: '#4C463C' },
 }
 export const MUSCLE_ORDER = Object.keys(MUSCLES)
 
@@ -46,18 +46,43 @@ export const DEFAULT_EXERCISES = [
   ["Farmer's Carry", 'fullBody', 'weightDuration'], ['Kettlebell Swing', 'fullBody', 'weightReps'], ['Burpees', 'fullBody', 'reps'],
 ]
 
+// Added in library version 2. Existing libraries get these once, see addNewExercises in guides.js.
+export const LIBRARY_VERSION = 2
+export const ADDED_EXERCISES = [
+  ['Dumbbell Bench Press', 'chest', 'weightReps'], ['Decline Bench Press', 'chest', 'weightReps'], ['Pec Deck', 'chest', 'weightReps'],
+  ['Dumbbell Pullover', 'chest', 'weightReps'],
+  ['Back Extension', 'back', 'reps'], ['Seated Row Machine', 'back', 'weightReps'], ['Chest-Supported Row', 'back', 'weightReps'],
+  ['Inverted Row', 'back', 'reps'], ['Close-Grip Lat Pulldown', 'back', 'weightReps'], ['Straight-Arm Pulldown', 'back', 'weightReps'],
+  ['Assisted Pull-Up', 'back', 'reps'], ['Dead Hang', 'back', 'duration'],
+  ['Arnold Press', 'shoulders', 'weightReps'], ['Shoulder Press Machine', 'shoulders', 'weightReps'], ['Front Raise', 'shoulders', 'weightReps'],
+  ['Cable Lateral Raise', 'shoulders', 'weightReps'], ['Reverse Pec Deck', 'shoulders', 'weightReps'], ['Upright Row', 'shoulders', 'weightReps'],
+  ['Waiter Curl', 'arms', 'weightReps'], ['Barbell Curl', 'arms', 'weightReps'], ['Cable Curl', 'arms', 'weightReps'],
+  ['Incline Dumbbell Curl', 'arms', 'weightReps'], ['Concentration Curl', 'arms', 'weightReps'], ['Reverse Curl', 'arms', 'weightReps'],
+  ['Wrist Curl', 'arms', 'weightReps'], ['Rope Pushdown', 'arms', 'weightReps'], ['Tricep Kickback', 'arms', 'weightReps'],
+  ['Close-Grip Bench Press', 'arms', 'weightReps'], ['Bench Dips', 'arms', 'reps'],
+  ['Goblet Squat', 'legs', 'weightReps'], ['Hack Squat', 'legs', 'weightReps'], ['Smith Machine Squat', 'legs', 'weightReps'],
+  ['Reverse Lunge', 'legs', 'weightReps'], ['Step-Up', 'legs', 'weightReps'], ['Sumo Deadlift', 'legs', 'weightReps'], ['Good Morning', 'legs', 'weightReps'],
+  ['Seated Leg Curl', 'legs', 'weightReps'], ['Seated Calf Raise', 'legs', 'weightReps'], ['Hip Adduction', 'legs', 'weightReps'], ['Wall Sit', 'legs', 'duration'],
+  ['Hip Abduction', 'glutes', 'weightReps'], ['Cable Pull-Through', 'glutes', 'weightReps'],
+  ['Crunch', 'core', 'reps'], ['Sit-Up', 'core', 'reps'], ['Bicycle Crunch', 'core', 'reps'], ['Lying Leg Raise', 'core', 'reps'], ['Dead Bug', 'core', 'reps'],
+  ['Russian Twist', 'core', 'weightReps'], ['Mountain Climbers', 'core', 'duration'], ['Pallof Press', 'core', 'weightReps'],
+  ['Incline Walk', 'cardio', 'distanceDuration'], ['Elliptical', 'cardio', 'duration'],
+  ['Box Jump', 'fullBody', 'reps'], ['Thruster', 'fullBody', 'weightReps'],
+]
+
 export function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 }
 
 export function newState() {
   const exercises = {}
-  for (const [name, muscle, kind] of DEFAULT_EXERCISES) {
+  for (const [name, muscle, kind] of [...DEFAULT_EXERCISES, ...ADDED_EXERCISES]) {
     const id = uid()
     exercises[id] = { id, name, muscle, kind }
   }
   return {
     v: 1,
+    library: LIBRARY_VERSION,
     settings: { unit: 'metric', mondayFirst: true, restOn: true, restSec: 90, goalKg: 0 },
     exercises,
     days: {},

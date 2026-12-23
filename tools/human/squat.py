@@ -1,4 +1,4 @@
-"""High-bar back squat, solved from technique criteria and measured kinematics.
+"""Squat solver: finds the body position that keeps the load over the middle of the feet.
 
 Sources: Myer 2014 (10.1519/SSC.0000000000000103), Comfort 2018 (10.1519/SSC.0000000000000398),
 Larsen 2021 (10.3389/fspor.2021.719013), NSCA lifting proficiencies, NASM squat guide.
@@ -9,9 +9,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
-import check  # noqa: E402
-from animate import export, ramp, speed_curve  # noqa: E402
-from rig import Rig, axis_angle, rx, ry, two_bone, unit  # noqa: E402
+from rig import axis_angle, rx, ry, two_bone, unit  # noqa: E402
 
 UP = np.array([0.0, 1.0, 0.0])
 BAR_RADIUS = 0.0145
@@ -48,7 +46,8 @@ class Squat:
     def __init__(self, rig, **overrides):
         self.rig = rig
         self.p = dict(stance=STANCE, toes=TOES_OUT, grip=GRIP, knee_in=0.0, heel=0.0, round_back=0.0, shin=SHIN_AT_BOTTOM,
-                      lean=0.0, gaze=1.0, breath=0.0, bar=BAR_REST)
+                      lean=0.0, gaze=1.0, breath=0.0, bar=BAR_REST, deep=BOTTOM_KNEE, tall=None, line=0.0, tuck=0.0, hunch=0.0,
+                      shin_top=SHIN_STANDING, early=1.2)
         self.p.update(overrides)
         self.near = None
 
@@ -64,16 +63,19 @@ class Squat:
             ankle, turn = toe + tip @ (ankle - toe), tip @ turn
         return ankle, turn, ahead
 
-    def pose(self, hip_height, hip_z, lean, heel=0.0):
+    def pose(self, hip_height, hip_z, lean, heel=0.0, legs='LR', trunk=True):
+        """Hips, legs and spine. The searches below leave out the parts they do not look at."""
         rig, p = self.rig, self.p
-        pelvis = rx(lean * 0.68 - p['round_back'] * 0.62)
+        pelvis = rx(lean * 0.68 - p['round_back'] * 0.62 - p['tuck'])
         rig.start(np.array([0, hip_height, hip_z]), pelvis)
         self.knees = {}
-        for s in 'LR':
+        for s in legs:
             sign = 1 if s == 'L' else -1
             ankle, turn, ahead = self.foot(s, heel)
             self.knees[s] = rig.leg(s, ankle, turn, self.knee_pole(s, sign, ankle, ahead))
-        chest = rx(lean - 3 + p['round_back'] * 0.62)
+        if not trunk:
+            return None
+        chest = rx(lean - 3 + p['round_back'] * 0.62 + p['hunch'])
         look = lean * (0.42 if p['gaze'] else 0.9)
         rig.spine(chest, head=rx(look - 3))
         return chest
@@ -114,18 +116,19 @@ class Squat:
         return np.degrees(np.arccos(np.clip(unit(a) @ unit(b), -1, 1)))
 
     def solve(self, hip_height, extra_lean=0.0, heel=0.0):
-        """Find hip depth front-to-back and torso lean for this hip height."""
-        mid = MID_FOOT * np.cos(np.radians(self.p['toes']))
+        """Find hip depth front-to-back and torso lean for this hip height. `line` moves the load ahead of the mid-foot."""
+        p = self.p
+        mid = MID_FOOT * np.cos(np.radians(p['toes'])) + p['line']
         hip_z, lean = self.near or (0.0, 10.0)
 
         def shin_error(z):
-            self.pose(hip_height, z, lean, heel)
+            self.pose(hip_height, z, lean, heel, legs='L', trunk=False)
             flexion = self.knee_flexion(heel=heel)
-            want = SHIN_STANDING * (1 - smooth(flexion / 50)) + self.p['shin'] * (max(flexion, 0) / BOTTOM_KNEE) ** 1.2 + heel * 0.6
+            want = p['shin_top'] * (1 - smooth(flexion / 50)) + p['shin'] * (max(flexion, 0) / p['deep']) ** p['early'] + heel * 0.6
             return self.shin() - want
 
         def bar_error(angle):
-            return self.bar(self.pose(hip_height, hip_z, angle, heel))[2] - mid
+            return self.bar(self.pose(hip_height, hip_z, angle, heel, legs=''))[2] - mid
 
         for _ in range(30):
             hip_z = root(shin_error, hip_z, 0.03, (-0.55, 0.12))
@@ -146,6 +149,8 @@ class Squat:
 
     def range(self):
         """Hip heights for standing tall with soft knees, and for the bottom."""
+        if self.p['tall'] is not None:
+            return self.height_for(self.p['tall'], 0.9, 1.0), self.height_for(self.p['deep'], 0.3, 0.8)
         top = 0.98
         while True:
             self.near = (0.02, 9.0)
@@ -153,7 +158,7 @@ class Squat:
             if self.knee_flexion() >= STANDING_KNEE:
                 break
             top -= 0.0004
-        return top, self.height_for(BOTTOM_KNEE, 0.3, 0.8)
+        return top, self.height_for(self.p['deep'], 0.3, 0.8)
 
     def arms(self, chest):
         rig, p = self.rig, self.p
@@ -183,89 +188,3 @@ def angles(squat):
         'trunk': np.degrees(np.arctan2(trunk[2], trunk[1])),
         'hip': np.degrees(np.arccos(np.clip(unit(thigh) @ (rig.r('root') @ -UP), -1, 1))),
     }
-
-
-FPS = 24
-PHASES = [('brace', 0.0, 1.6), ('down', 1.6, 4.2), ('depth', 4.2, 4.45), ('drive', 4.45, 5.7), ('finish', 5.7, 6.6)]
-DURATION = PHASES[-1][2]
-DOWN, UP_CURVE = speed_curve(0.24, 0.32), speed_curve(0.17, 0.26, dip=0.38)
-
-
-def depth_at(t):
-    if t < 1.6:
-        return 0.0
-    if t < 4.2:
-        return float(DOWN((t - 1.6) / 2.6))
-    if t < 4.45:
-        return 1.0
-    return float(1 - UP_CURVE((t - 4.45) / 1.25)) if t < 5.7 else 0.0
-
-
-def effort(group, depth, rising):
-    """Illustrative share of effort: more on the way up, most just above the bottom."""
-    hard = np.exp(-((depth - 0.68) / 0.34) ** 2)
-    if group == 'quads':
-        return 0.30 + (0.70 * max(hard, depth * 0.8) if rising else 0.38 * depth)
-    if group == 'glutes':
-        return 0.22 + (0.78 * hard if rising else 0.30 * depth)
-    if group == 'adductors':
-        return 0.20 + (0.80 * max(hard, depth * 0.9) if rising else 0.32 * depth)
-    if group == 'erectors':
-        return 0.45 + 0.55 * depth * (1.0 if rising else 0.8)
-    return 0.5 + 0.4 * depth
-
-
-def take(rig, top, bottom, mistake=None):
-    out = {'quats': [], 'root': [], 'bar': [], 'metrics': {k: [] for k in (
-        'depth', 'knee', 'trunk', 'thigh', 'breath', 'quads', 'glutes', 'adductors', 'erectors', 'other')}}
-    near = (0.02, 9.0)
-    for i in range(int(round(DURATION * FPS)) + 1):
-        t = i / FPS
-        depth, rising = depth_at(t), 4.3 < t < 5.7
-        squat, extra, heel, height = Squat(rig), 0.0, 0.0, top + (bottom - top) * depth
-        up = np.clip((t - 4.45) / 1.25, 0, 1)
-        if mistake == 'knees':
-            late = ramp((depth - 0.35) / 0.4) * (1.0 if t > 4.2 else 0.55)
-            squat.p['knee_in'] = 0.085 * late
-        elif mistake == 'heels':
-            heel = 13.0 * ramp((depth - 0.45) / 0.45)
-            squat.p['shin'] += 5 * ramp((depth - 0.4) / 0.5)
-        elif mistake == 'hips':
-            surge = np.sin(np.pi * np.clip(up / 0.78, 0, 1)) ** 1.4 if t > 4.45 else 0.0
-            extra, height = 24 * surge, height + 0.085 * surge
-        elif mistake == 'back':
-            squat.p['round_back'] = 34 * ramp((depth - 0.30) / 0.5)
-        squat.near = near
-        chest = squat.solve(height, extra_lean=extra, heel=heel)
-        near = squat.near
-        bar = squat.arms(chest)
-        numbers = angles(squat)
-        quats, root = rig.locals()
-        out['quats'].append(quats)
-        out['root'].append(root)
-        out['bar'].append(bar)
-        breath = ramp((t - 0.25) / 1.1) * (1 - ramp((t - 5.15) / 1.0))
-        values = {'depth': depth, 'knee': numbers['knee'], 'trunk': numbers['trunk'], 'thigh': numbers['thigh_below_level'], 'breath': breath}
-        values.update({g: effort(g, depth, rising) for g in ('quads', 'glutes', 'adductors', 'erectors', 'other')})
-        for k, v in values.items():
-            out['metrics'][k].append(v)
-    return out
-
-
-if __name__ == '__main__':
-    from build_human import build
-    _, _, _, meta, _ = build()
-    rig = Rig(meta)
-    top, bottom = Squat(rig).range()
-    takes = {'good': take(rig, top, bottom)}
-    for name in ('knees', 'heels', 'hips', 'back'):
-        takes[name] = take(rig, top, bottom, name)
-    good = takes['good']['metrics']
-    low = int(np.argmax(good['depth']))
-    print(f"standing: knee {good['knee'][0]:.0f}, trunk {good['trunk'][0]:.0f}; hips travel {(top - bottom) * 100:.0f} cm")
-    print(f"bottom: knee {good['knee'][low]:.0f}, trunk {good['trunk'][low]:.0f}, thigh {good['thigh'][low]:.0f} below level, "
-          f"steepest trunk {max(good['trunk']):.0f}, bar drift {np.ptp(np.array(takes['good']['bar'])[:, 2]) * 1000:.1f} mm")
-    print('checks on the good rep:')
-    if not check.squat(rig, takes['good'], FPS, TOES_OUT, MID_FOOT):
-        raise SystemExit('the good rep failed its checks')
-    export('squat.bin', FPS, takes, {'phases': PHASES, 'duration': DURATION, 'midFoot': [STANCE, MID_FOOT, TOES_OUT]})

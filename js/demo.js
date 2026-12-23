@@ -117,5 +117,6 @@ export function buildDemoState(todayKey, base = newState()) {
     state.weights[addDays(todayKey, -daysAgo)] = Math.round((trend + wave + noise) * 10) / 10
   }
   state.settings.goalKg = 76
+  state.settings.heightCm ||= 180
   return state
 }

@@ -1,4 +1,5 @@
-import { newState, dayKey } from './lib.js'
+import { LIBRARY_VERSION, newState, dayKey } from './lib.js'
+import { addNewExercises } from './guides.js'
 import { buildDemoState } from './demo.js'
 
 const STORAGE_KEY = 'forge.state.v1'
@@ -16,6 +17,7 @@ const ui = {
   sheet: null,
   toast: null,
   detail: null,
+  guide: null,
   rest: isDemo ? null : loadRest(),
 }
 
@@ -33,10 +35,12 @@ function load() {
 
 export function migrate(saved) {
   const base = newState()
+  const own = saved.exercises && Object.keys(saved.exercises).length ? saved.exercises : null
   return {
     v: 1,
+    library: LIBRARY_VERSION,
     settings: { ...base.settings, ...(saved.settings || {}) },
-    exercises: saved.exercises && Object.keys(saved.exercises).length ? saved.exercises : base.exercises,
+    exercises: own ? ((saved.library || 1) < LIBRARY_VERSION ? addNewExercises({ ...own }) : own) : base.exercises,
     days: saved.days || {},
     weights: saved.weights || {},
   }
@@ -97,6 +101,7 @@ export function setUI(patch) {
 export const openSheet = (type, props = {}) => setUI({ sheet: { type, props, id: Date.now() } })
 export const closeSheet = () => setUI({ sheet: null })
 export const openDetail = id => setUI({ detail: id })
+export const openGuide = (id, mode = '') => setUI({ guide: { id, mode } })
 export const startRest = seconds => setUI({ rest: { end: Date.now() + seconds * 1000, total: seconds } })
 
 export function showToast(toast) {

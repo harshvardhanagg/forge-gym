@@ -250,19 +250,27 @@ class Rig:
             self._thumb(s, hand, along, palm, point, axis, radius, thumb)
 
     def _thumb(self, s, hand, along, palm, point, axis, radius, style):
-        """Wrap the thumb round the bar from the other side, or lay it alongside the fingers."""
+        """Wrap the thumb round the bar from the other side and over the index finger, or lay it alongside the fingers."""
         radial = unit(self[f'finger2-1.{s}'] - self[f'finger5-1.{s}'])
         radial = unit(radial - along * (radial @ along))
-        plans = {'around': ((0.62, 0.62, 0.48), (0.42, 0.88, 0.22), (0.80, 0.55, -0.25)),
-                 'along': ((0.80, 0.35, 0.48), (0.95, 0.25, 0.20), (0.90, 0.42, 0.05))}
-        for k, (a, p, r) in enumerate(plans[style]):
+        centre, line = hand.T @ (point - self.position(f'wrist.{s}')), hand.T @ axis
+        line = line / (line @ radial) if abs(line @ radial) > 0.4 else radial
+        # Where each bone of the thumb ends: degrees round the bar from the wrist side, gap to the bar, distance towards the thumb side.
+        around = ((2, 0.0125, 0.0505), (92, 0.0170, 0.0525), (106, 0.0215, 0.0220))
+        beside = ((0.80, 0.35, 0.48), (0.95, 0.25, 0.20), (0.90, 0.42, 0.05))
+        joint = self[f'finger1-1.{s}'] - self[f'wrist.{s}']
+        for k in range(3):
             name = f'finger1-{k + 1}.{s}'
-            tip = self[f'finger1-{k + 2}.{s}'] if k < 2 else self.tails[self.id[name]]
-            rest = unit(tip - self[name])
-            want = unit(a * along + p * palm + r * radial)
-            turn = np.cross(rest, want)
-            angle = np.degrees(np.arctan2(np.linalg.norm(turn), rest @ want))
-            self.set(name, hand @ axis_angle(turn, angle))
+            bone = (self[f'finger1-{k + 2}.{s}'] if k < 2 else self.tails[self.id[name]]) - self[name]
+            if style == 'around':
+                angle, gap, out = around[k]
+                want = centre + line * (out - centre @ radial) + axis_angle(np.cross(palm, along), angle) @ -along * (radius + gap) - joint
+            else:
+                want = np.array(beside[k]) @ [along, palm, radial]
+            turn = np.cross(unit(bone), unit(want))
+            turn = axis_angle(turn, np.degrees(np.arctan2(np.linalg.norm(turn), unit(bone) @ unit(want))))
+            self.set(name, hand @ turn)
+            joint = joint + turn @ bone
 
     def matrices(self):
         """World position and rotation of every bone."""

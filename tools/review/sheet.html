@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><title>Contact sheet</title>
+<link rel="stylesheet" href="/css/app.css"><link rel="stylesheet" href="/form/form.css">
+<style>body{margin:0;background:#3c3b38}#host{position:absolute;left:0;top:0;visibility:hidden;background:#1d1c1a}canvas#sheet{display:block}</style>
+<div id="host" class="fg-canvas"></div><canvas id="sheet"></canvas>
+<script type="module">
+// ?id=bench-press [&cols=3&w=340&h=300&d=1.5] [&strip=side] [&tiles=view@time/take/flags,...]
+// view: front quarter side back, or azimuth_polar or azimuth_polar_zoom or azimuth_polar_zoom_joint (30_80_4_wrist.L); time: seconds, far, mid or peak; flags: m muscles, g guides
+import { FormViewer } from '/form/viewer.js'
+const q = new URLSearchParams(location.search), id = q.get('id')
+const W = +(q.get('w') || 340), H = +(q.get('h') || 300), D = +(q.get('d') || 1.5), cols = +(q.get('cols') || 3)
+const host = document.getElementById('host'); host.style.width = W + 'px'; host.style.height = H + 'px'
+const v = new FormViewer(host, (q.get('base') || '/form/data/'))
+await v.load(id); cancelAnimationFrame(v.raf)
+let content = null
+try { content = (await import(`/form/content/${id}.js`)).default } catch {}
+if (!content) try { content = await (await fetch(`/research/${id}.json`)).json() } catch {}
+const listed = q.get('m') ? q.get('m').split(',').map(s => { const [i, l] = s.split(':'); return { id: i, level: +l || 1, main: +l > 0.66 } })
+  : content ? ['main', 'support'].flatMap(k => content.muscles[k].map(r => ({ id: r[0], level: typeof r[1] === 'number' ? r[1] : r[2], main: k === 'main' }))) : []
+v.setTargets(listed)
+const P = v.phases, takes = Object.keys(v.motion.takes).filter(t => t !== 'good'), end = (i, k = 1) => P[Math.min(i, P.length - 1)][1] + (P[Math.min(i, P.length - 1)][2] - P[Math.min(i, P.length - 1)][1]) * k
+const far = P.length > 2 ? end(2, 0.5) : v.duration * 0.6, mid = P.length > 1 ? end(1, 0.5) : v.duration * 0.3
+const peak = t => { let best = [0, far]; for (let s = 0; s <= v.duration; s += 0.1) { let d = 0; const a = v.motion.takes[t], g = v.motion.takes.good, i = Math.min(Math.round(s * v.motion.header.fps), a.frames - 1), n = v.motion.header.moving.length * 4; for (let k = 0; k < n; k++) d += Math.abs(a.quats[i * n + k] - g.quats[i * n + k]); if (d > best[0]) best = [d, s] } return best[1] }
+const tiles = q.get('strip') ? Array.from({ length: cols * 4 }, (_, i) => ({ view: q.get('strip'), t: v.duration * i / (cols * 4), take: q.get('take') || 'good', flags: q.get('flags') || '' })) : q.get('tiles') ? q.get('tiles').split(',').map(s => { const [vt, take = 'good', flags = ''] = s.split('/'); const [view, t] = vt.split('@'); return { view, t: t === 'far' ? far : t === 'mid' ? mid : t === 'peak' ? peak(take) : +t, take, flags } })
+  : [{ view: 'quarter', t: 0, take: 'good', flags: '' }, { view: 'quarter', t: mid, take: 'good', flags: '' }, { view: 'quarter', t: far, take: 'good', flags: '' },
+     { view: 'side', t: 0, take: 'good', flags: 'g' }, { view: 'side', t: far, take: 'good', flags: 'g' }, { view: 'front', t: far, take: 'good', flags: 'g' },
+     { view: 'back', t: far, take: 'good', flags: '' }, { view: 'quarter', t: far, take: 'good', flags: 'm' }, { view: 'back', t: mid, take: 'good', flags: 'm' },
+     ...takes.map(t => ({ view: v.motion.header.mistakes[t].view, t: v.motion.header.mistakes[t].at, take: t, flags: 'g' }))]
+const sheet = document.getElementById('sheet'), rows = Math.ceil(tiles.length / cols)
+sheet.width = cols * (W + 4) * D; sheet.height = rows * (H + 4) * D; sheet.style.width = cols * (W + 4) + 'px'
+const g = sheet.getContext('2d'); g.fillStyle = '#3c3b38'; g.fillRect(0, 0, sheet.width, sheet.height)
+tiles.forEach(({ view, t, take, flags }, i) => {
+  v.take = take; v.blend = null; v.time = t
+  const m = flags.includes('m'); v.muscle.value = v.muscle.target = m ? 1 : 0; v.showGuides = flags.includes('g'); v.dress()
+  v.apply(t)
+  const custom = view.match(/^(-?\d+)_(\d+)(?:_([\d.]+))?(?:_([a-z][\w.-]*))?$/i)
+  v.setView(custom ? { azimuth: +custom[1], polar: +custom[2], zoom: custom[4] ? 1 : +custom[3] || 1 } : { ...v.viewAngles(view), zoom: flags.includes('z') ? 2 : 1 }, true)
+  if (custom?.[4]) v.place({ azimuth: custom[1] * Math.PI / 180, polar: custom[2] * Math.PI / 180, distance: v.home.distance / (+custom[3] || 1), target: v.point(custom[4]) })
+  // Names settle while the rep plays, so play it once first.
+  if (m) for (let s = 0.1; s < v.duration; s += 0.1) { v.apply((t + s) % v.duration); v.camera.updateMatrixWorld(); v.overlay.muscles(v, 0.1) }
+  v.apply(t)
+  for (let k = 0; k < (m ? 8 : 2); k++) v.render(0.1, 1000)
+  const x = (i % cols) * (W + 4) * D, y = Math.floor(i / cols) * (H + 4) * D
+  const grad = g.createRadialGradient(x + W * D / 2, y + H * D * 0.36, 0, x + W * D / 2, y + H * D * 0.36, W * D * 0.8); grad.addColorStop(0, '#2b2a26'); grad.addColorStop(1, '#121211')
+  g.fillStyle = grad; g.fillRect(x, y, W * D, H * D)
+  g.drawImage(v.renderer.domElement, x, y, W * D, H * D)
+  g.drawImage(v.overlay.canvas, x, y, W * D, H * D)
+  if (m) for (const el of host.querySelectorAll('.fg-name')) {
+    if (el.style.display === 'none') continue
+    const [, ex, ey] = el.style.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/).map(Number)
+    g.fillStyle = 'rgba(18,18,17,.82)'; g.fillRect(x + ex * D, y + ey * D, el.offsetWidth * D, el.offsetHeight * D)
+    g.fillStyle = el.classList.contains('main') ? '#c4a46c' : '#ece7dc'; g.font = `600 ${12 * D}px system-ui`; g.textBaseline = 'middle'; g.fillText(el.textContent, x + (ex + 7) * D, y + (ey + el.offsetHeight / 2) * D)
+  }
+  g.fillStyle = take === 'good' ? '#ece7dc' : '#dd8478'; g.font = `600 ${12 * D}px system-ui`; g.textBaseline = 'alphabetic'
+  g.fillText(`${view} ${t.toFixed(1)}s ${take === 'good' ? '' : take}`, x + 10 * D, y + 18 * D)
+})
+document.title = 'done'
+</script>

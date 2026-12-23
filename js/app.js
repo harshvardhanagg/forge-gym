@@ -1,8 +1,9 @@
 import { html, render, useEffect, useReducer, useState } from './vendor/preact-htm.js'
 import { dayKey, fmtDuration } from './lib.js'
 import {
-  closeSheet, getState, getUI, isDemo, openDetail, openSheet, params, setUI, showToast, startRest, subscribe,
+  closeSheet, getState, getUI, isDemo, openDetail, openGuide, openSheet, params, setUI, showToast, startRest, subscribe,
 } from './store.js'
+import { saveGuides } from './guides.js'
 import { Icon, Ring, Sheet, haptic } from './ui.js'
 import { WorkoutScreen } from './screens/workout.js'
 import { CopyWorkoutSheet, DurationSheet, ExercisePicker, NewExerciseSheet } from './screens/workout-sheets.js'
@@ -43,6 +44,24 @@ const SHEETS = {
   weight: LogWeightSheet,
   library: LibrarySheet,
   editExercise: EditExerciseSheet,
+}
+
+/** A form guide over the whole screen. Its code and the 3D lifter only load when the first one is opened. */
+function GuideScreen({ guide }) {
+  const [form, setForm] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    document.body.classList.add('locked')
+    import('../form/guide.js').then(m => setForm(() => m.FormGuide)).catch(() => setFailed(true))
+    return () => document.body.classList.remove('locked')
+  }, [])
+  const close = () => { haptic(); setUI({ guide: null }) }
+  return html`<div class="guide-screen">
+    ${form ? html`<${form} id=${guide.id} mode=${guide.mode} back=${{ onClick: close, label: 'Back' }} />` : html`<main class="fg">
+      <header class="fg-head"><button class="back press" onClick=${close}><${Icon} n="chevL" s=${22} w=${2.6} />Back</button></header>
+      ${failed ? html`<p class="muted" style="padding:40px 24px;text-align:center;line-height:1.5">This guide is not saved on your phone yet.<br />Open it once with a connection.</p>` : null}
+    </main>`}
+  </div>`
 }
 
 function RestBar() {
@@ -141,6 +160,7 @@ function App() {
     </nav>
     ${ui.toast ? html`<${Toast} toast=${ui.toast} />` : null}
     ${SheetView ? html`<${SheetView} key=${ui.sheet.id} ...${ui.sheet.props} />` : null}
+    ${ui.guide ? html`<${GuideScreen} key=${ui.guide.id} guide=${ui.guide} />` : null}
   `
 }
 
@@ -150,6 +170,7 @@ function applyLaunchParams() {
   const name = params.get('exercise')
   const exercise = name && Object.values(state.exercises).find(e => e.name.toLowerCase() === name.toLowerCase())
   if (exercise) openDetail(exercise.id)
+  if (params.get('guide')) openGuide(params.get('guide'), params.get('mode') || '')
   switch (params.get('sheet')) {
     case 'picker': openSheet('picker', { day: dayKey() }); break
     case 'weight': openSheet('weight', {}); break
@@ -167,5 +188,5 @@ if ('serviceWorker' in navigator && !isDemo && location.protocol === 'https:') {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (updating) location.reload()
   })
-  navigator.serviceWorker.register('./sw.js').catch(() => {})
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(saveGuides, 5000)).catch(() => {})
 }

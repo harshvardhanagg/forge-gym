@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as L from '../js/lib.js'
+import * as B from '../js/bmi.js'
 import { buildDemoState } from '../js/demo.js'
 
 const TODAY = '2026-12-19'
@@ -115,6 +116,82 @@ test('planner repeats the same weekday', () => {
   assert.deepEqual(L.recentDistinct(s, TODAY), [lastWeek, L.addDays(TODAY, -8)])
 })
 
+test('bmi and its bands', () => {
+  assert.equal(B.bmi(80, 180), 24.7)
+  for (const [kg, cm] of [[0, 180], [80, 0], [undefined, 180], [80, undefined]]) assert.equal(B.bmi(kg, cm), null)
+  const bands = [[12, 'Underweight'], [18.4, 'Underweight'], [18.5, 'Healthy weight'], [24.9, 'Healthy weight'],
+    [25, 'Overweight'], [29.9, 'Overweight'], [30, 'Obesity'], [55, 'Obesity']]
+  for (const [value, title] of bands) assert.equal(B.bandOf(value).title, title, `BMI ${value}`)
+
+  // The CDC's own examples: 5 ft 9 in at each edge of its table, and 5 ft 8 in at 200 lb.
+  const atCdc = lb => B.bandOf(B.bmi(L.storeW(lb, 'imperial'), B.storeH(69, 'imperial'))).title
+  assert.deepEqual([124, 125, 168, 169, 202, 203].map(atCdc),
+    ['Underweight', 'Healthy weight', 'Healthy weight', 'Overweight', 'Overweight', 'Obesity'])
+  assert.equal(B.bmi(L.storeW(200, 'imperial'), B.storeH(68, 'imperial')), 30.4)
+})
+
+test('bmi marker stays on the scale', () => {
+  assert.equal(B.scalePos(12), 0)
+  assert.equal(B.scalePos(26), 0.5)
+  assert.equal(B.scalePos(40), 1)
+  assert.equal(B.scalePos(7), 0)
+  assert.equal(B.scalePos(95), 1)
+})
+
+test('healthy weight range agrees with the band shown', () => {
+  assert.deepEqual(B.healthyRange(180, 'metric'), [59.8, 80.8])
+  assert.deepEqual(B.healthyRange(B.storeH(69, 'imperial'), 'imperial'), [125, 168.9])
+  assert.equal(B.offRange(70, 180, 'metric'), 0)
+  assert.equal(B.offRange(87.5, 180, 'metric'), 6.7)
+  assert.equal(B.offRange(55, 180, 'metric'), -4.8)
+  assert.equal(B.offRange(L.storeW(200, 'imperial'), B.storeH(69, 'imperial'), 'imperial'), 31.1)
+  for (const unit of ['metric', 'imperial']) {
+    for (let cm = 100; cm <= 250; cm += 0.5) {
+      const [low, high] = B.healthyRange(cm, unit)
+      const band = shown => B.bandOf(B.bmi(L.storeW(shown, unit), cm)).title
+      const off = shown => Math.sign(B.offRange(L.storeW(shown, unit), cm, unit))
+      assert.deepEqual([low - 0.1, low, high, high + 0.1].map(band),
+        ['Underweight', 'Healthy weight', 'Healthy weight', 'Overweight'], `${cm} cm ${unit}`)
+      assert.deepEqual([low - 0.1, low, high, high + 0.1].map(off), [-1, 0, 0, 1], `${cm} cm ${unit}`)
+    }
+  }
+})
+
+test('height entry', () => {
+  assert.deepEqual(B.heightFields(178, 'metric'), ['178'])
+  assert.deepEqual(B.heightFields(178, 'imperial'), ['5', '10'])
+  assert.deepEqual(B.heightFields(182.5, 'imperial'), ['6', '0'], 'never 5 ft 12 in')
+  assert.deepEqual(B.heightFields(0, 'metric'), [''])
+  assert.deepEqual(B.heightFields(0, 'imperial'), ['', ''])
+  assert.equal(B.heightLabel(178, 'metric'), '178 cm')
+  assert.equal(B.heightLabel(179.07, 'imperial'), '5 ft 10.5 in')
+
+  const metric = [['178', 178], ['178.5', 178.5], ['178,5', 178.5], [' 178 ', 178], ['1.78', 178], ['1,78', 178], ['100', 100], ['250', 250],
+    ['', 0], ['0', 0], ['1', null], ['17', null], ['2', null], ['99', null], ['251', null], ['.', null], ['1.7.8', null], ['-178', null], ['tall', null]]
+  for (const [text, cm] of metric) assert.equal(B.readHeight([text], 'metric'), cm, `"${text}" cm`)
+  const imperial = [['5', '10', 177.8], ['5', '', 152.4], ['5', '10.5', 179.07], ['5', '10,5', 179.07], ['5', '14', 187.96], ['', '70', 177.8],
+    ['', '', 0], ['0', '0', 0], ['', '10', null], ['2', '11', null], ['9', '0', null], ['178', '', null], ['5', '.', null]]
+  for (const [ft, inches, cm] of imperial) assert.equal(B.readHeight([ft, inches], 'imperial'), cm, `${ft} ft ${inches} in`)
+})
+
+test('height survives switching units', () => {
+  for (let half = 80; half <= 196; half++) {
+    const typed = B.heightFields(B.storeH(half / 2, 'imperial'), 'imperial')
+    let cm = B.readHeight(typed, 'imperial')
+    for (let i = 0; i < 20; i++) cm = B.readHeight(B.heightFields(cm, 'imperial'), 'imperial')
+    assert.equal(cm, B.storeH(half / 2, 'imperial'), `${half / 2} in`)
+    assert.deepEqual(B.heightFields(B.readHeight(B.heightFields(cm, 'metric'), 'metric'), 'imperial'), typed, 'through centimetres')
+  }
+  for (let cm = 100; cm <= 250; cm += 0.5) assert.equal(B.readHeight(B.heightFields(cm, 'metric'), 'metric'), cm)
+})
+
+test('saved data without a usable height', () => {
+  assert.equal(B.savedHeight({ unit: 'metric' }), 0)
+  assert.equal(B.savedHeight(L.newState().settings), 0)
+  for (const heightCm of [0, null, '', 'tall', -178, 17, 999, NaN]) assert.equal(B.savedHeight({ heightCm }), 0, String(heightCm))
+  assert.equal(B.savedHeight({ heightCm: 178 }), 178)
+})
+
 test('demo data is realistic', () => {
   const s = buildDemoState(TODAY)
   const today = s.days[TODAY]
@@ -127,4 +204,8 @@ test('demo data is realistic', () => {
   assert.ok(today.entries[0].sets.slice(0, 2).some(x => L.isRecord(bests, x, 'weightReps')), 'today shows a bench PR')
   assert.ok(Object.keys(s.weights).length > 80)
   assert.ok(L.weekStreak(s, true, TODAY) >= 9)
+  assert.equal(B.bandOf(B.bmi(s.weights[TODAY], B.savedHeight(s.settings))).title, 'Healthy weight')
+  const own = L.newState()
+  own.settings.heightCm = 171
+  assert.equal(buildDemoState(TODAY, own).settings.heightCm, 171, 'sample data keeps a height already entered')
 })

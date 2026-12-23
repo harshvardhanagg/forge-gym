@@ -4,7 +4,8 @@ import {
   dispD, dispW, e1rm, entryComplete, fmtCompact, fmtDate, fmtDuration, fmtNum, fmtPlain, isRecord, lastSession,
   setSummary, storeD, storeW, templateFor, units, weekDays, weekStart, weekStreak, blankSet, freshSets, uid,
 } from '../lib.js'
-import { getState, getUI, isDemo, openDetail, openSheet, params, setUI, showToast, startRest, update } from '../store.js'
+import { guideFor } from '../guides.js'
+import { getState, getUI, isDemo, openDetail, openGuide, openSheet, params, setUI, showToast, startRest, update } from '../store.js'
 import { Badge, Empty, Icon, Ring, Trend, haptic } from '../ui.js'
 
 const FIELD_W = { weight: '64px', reps: '52px', duration: '70px', distance: '62px' }
@@ -97,6 +98,7 @@ function ExerciseCard({ dayKeyStr, day, entry, position, unit }) {
   const exercise = state.exercises[entry.ex]
   if (!exercise) return null
   const kind = exercise.kind
+  const guide = guideFor(exercise.name)
   const bests = bestsBefore(state, entry.ex, dayKeyStr)
   const previous = lastSession(state, entry.ex, dayKeyStr)?.sets ?? []
   const complete = entryComplete(entry)
@@ -124,6 +126,7 @@ function ExerciseCard({ dayKeyStr, day, entry, position, unit }) {
     actions: [
       { label: 'Add Set', icon: 'plus', run: addSet },
       { label: 'View Progress', icon: 'chart', run: () => openDetail(exercise.id) },
+      ...(guide ? [{ label: 'Form Guide', icon: 'form', run: () => openGuide(guide) }, { label: 'Muscles Worked', icon: 'layers', run: () => openGuide(guide, 'muscles') }] : []),
       ...(position > 0 ? [{ label: 'Move Up', icon: 'up', run: () => move(-1) }] : []),
       ...(position < day.entries.length - 1 ? [{ label: 'Move Down', icon: 'down', run: () => move(1) }] : []),
       ...(count > 1 ? [{ label: 'Remove Last Set', icon: 'minus', run: () => update(() => entry.sets.pop()) }] : []),
@@ -144,7 +147,8 @@ function ExerciseCard({ dayKeyStr, day, entry, position, unit }) {
 
   return html`<div class=${`card ${complete ? 'tint done-card' : ''}`} style="padding:14px">
     <div class="ex-head">
-      <${Badge} muscle=${exercise.muscle} />
+      ${guide ? html`<button class="badge-btn press" aria-label="Muscles worked" onClick=${() => openGuide(guide, 'muscles')}><${Badge} muscle=${exercise.muscle} /></button>`
+        : html`<${Badge} muscle=${exercise.muscle} />`}
       <div class="grow">
         <button class="ex-name press" onClick=${() => openDetail(exercise.id)}>
           <span>${exercise.name}</span><span class="faint"><${Icon} n="chevR" s=${12} w=${3} /></span>
@@ -165,7 +169,10 @@ function ExerciseCard({ dayKeyStr, day, entry, position, unit }) {
       ${entry.sets.map((set, i) => html`<${SetRow} key=${set.id} dayKeyStr=${dayKeyStr} entry=${entry} set=${set} index=${i}
         kind=${kind} unit=${unit} previous=${previous[i]} record=${isRecord(bests, set, kind)} exerciseName=${exercise.name} />`)}
     </div>
-    <button class="add-set press" onClick=${addSet}><${Icon} n="plus" s=${15} w=${2.6} />Add Set</button>
+    <div class="ex-foot">
+      <button class="add-set press" onClick=${addSet}><${Icon} n="plus" s=${15} w=${2.6} />Add Set</button>
+      ${guide ? html`<button class="add-set press" onClick=${() => openGuide(guide)}><${Icon} n="form" s=${16} w=${1.9} />Form</button>` : null}
+    </div>
   </div>`
 }
 

@@ -125,7 +125,7 @@ def main():
     packed = muscles.spread(packed.astype(np.float32), cover)
     save(Image.fromarray((np.clip(packed, 0, 1) * 255).round().astype(np.uint8)), 'muscles.webp', 80)
     ident = muscles.spread(baked['ident'], cover)[::2, ::2]
-    save(Image.fromarray((ident * 8).astype(np.uint8)).convert('RGB'), 'muscle-id.webp', lossless=True)
+    save(Image.fromarray((ident * 6).astype(np.uint8)).convert('RGB'), 'muscle-id.webp', lossless=True)
 
     build_skin(body)
     build_shoes(parts['shoes'], meta)

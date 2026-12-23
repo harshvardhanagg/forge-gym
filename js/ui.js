@@ -39,6 +39,8 @@ const PATHS = {
   wand: '<path d="M4 20L15 9"/><path d="M15 3v3M18.5 5.5l2-2M18 9h3"/>',
   book: '<path d="M5 4.5h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17.5a3 3 0 0 1 3-3h10"/>',
   history: '<path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.5 3.5v4.5H9M12 8v4.2l3 1.8"/>',
+  form: '<circle cx="12" cy="4.6" r="2.1"/><path d="M3.5 9.5h17M4.8 7v5M19.2 7v5M12 9.5v5.2M12 14.7l-3.2 6M12 14.7l3.2 6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.7h.01"/>',
   stopwatch: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4"/>',
 }
 
@@ -111,8 +113,8 @@ export function Seg({ items, value, onChange, tint }) {
 }
 
 export function Badge({ muscle, sm }) {
-  const m = MUSCLES[muscle] || MUSCLES.fullBody
-  return html`<div class=${`badge ${sm ? 'sm' : ''}`} style=${`--c:${m.color}`}>${m.short}</div>`
+  const key = MUSCLES[muscle] ? muscle : 'fullBody'
+  return html`<img class=${`badge ${sm ? 'sm' : ''}`} src=${`icons/muscles/${key}.webp`} alt=${MUSCLES[key].title} />`
 }
 
 export function Trend({ text, good, up = true }) {

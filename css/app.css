@@ -90,8 +90,8 @@ b { font-weight: 600; }
 .streak span { color: var(--accent); }
 .streak small { font: 500 11px var(--font); color: var(--text3); }
 
-.badge { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--font); letter-spacing: 0.8px; color: var(--text2); border: 1px solid var(--stroke-strong); }
-.badge.sm { width: 30px; height: 30px; font-size: 9.5px; }
+.badge { display: block; width: 44px; height: 44px; flex: none; pointer-events: none; }
+.badge.sm { width: 36px; height: 36px; }
 .trend { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text2); background: var(--surface-hi); }
 .trend.good { color: var(--accent); background: var(--accent-soft); }
 .trend.bad { color: var(--text2); background: var(--surface-hi); }

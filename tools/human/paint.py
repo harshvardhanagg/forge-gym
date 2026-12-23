@@ -1,7 +1,9 @@
 """The anatomy-chart pose used to paint muscles: arms out and palms forward, so front and back views show everything."""
 import numpy as np
+from scipy import ndimage
 
-from rig import unit
+import muscles
+from rig import Rig, unit
 
 
 def chart_pose(rig):
@@ -23,3 +25,21 @@ def chart_mesh(rig, part):
     _, rot = rig.matrices()
     normals = (np.einsum('vkij,vj->vki', rot[part['skinIndex']], part['normal']) * part['skinWeight'][..., None]).sum(axis=1)
     return verts, normals / np.linalg.norm(normals, axis=1, keepdims=True)
+
+
+def muscle_anchors(meta, skin):
+    """One skin point per muscle head, at its fullest part, so names can be pinned to the moving body."""
+    verts, normals = chart_mesh(Rig(meta), skin)
+    out = {name: [] for name in muscles.PARTS}
+    for name, view, _, outline in muscles.HEADS:
+        mask = muscles.inside(muscles.chaikin(outline))
+        depth = ndimage.distance_transform_edt(mask)
+        row, col = np.unravel_index(ndimage.gaussian_filter(depth, 6).argmax(), depth.shape)
+        spot = np.array([muscles.X0 + (col + 0.5) * muscles.RES, muscles.Y0 + (row + 0.5) * muscles.RES])
+        facing = normals[:, 2] * (1 if view == muscles.FRONT else -1)
+        for side in (1, -1):
+            away = np.linalg.norm(verts[:, :2] - spot * [side, 1], axis=1) + np.where(facing > 0.2, 0, 1)
+            i = int(away.argmin())
+            out[name].append({'p': skin['position'][i].round(4).tolist(), 'n': skin['normal'][i].round(3).tolist(),
+                              'b': skin['skinIndex'][i].tolist(), 'w': skin['skinWeight'][i].round(3).tolist(), 'size': round(float(depth.max()) * muscles.RES, 4)})
+    return [{'id': name, 'group': muscles.PARTS[name], 'at': spots} for name, spots in out.items()]

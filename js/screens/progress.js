@@ -1,10 +1,11 @@
-import { html, useState } from '../vendor/preact-htm.js'
+import { html, useEffect, useState } from '../vendor/preact-htm.js'
 import {
   KINDS, METRICS, METRIC_OPTIONS, MUSCLES, MUSCLE_ORDER, absorb, addDays, dayKey, dayStarted, dayVolume, dispW,
   emptyBests, fmtCompact, fmtDate, fmtNum, isRecord, metricAxis, metricDisplay, metricFormat, metricValue,
   recordSessionCount, series, sessionsFor, setSummary, units, weekStart, weekStreak, weeklyMuscleStats,
 } from '../lib.js'
-import { getState, openDetail, setUI } from '../store.js'
+import { guideFor } from '../guides.js'
+import { getState, openDetail, openGuide, setUI } from '../store.js'
 import { Badge, Icon, Seg, SectionTitle, StatTile, Trend, Empty } from '../ui.js'
 import { LineChart, Sparkline, StackedBars } from '../charts.js'
 
@@ -128,6 +129,25 @@ export function ProgressScreen() {
   </main>`
 }
 
+const inWords = list => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`)
+
+/** What the exercise works, with a way into its 3D guide. */
+function FormCard({ guide }) {
+  const [works, setWorks] = useState('')
+  useEffect(() => {
+    Promise.all([fetch(`form/content/${guide}.json`).then(r => r.json()), import('../../form/anatomy.js')])
+      .then(([content, { MUSCLES: names }]) => setWorks(inWords(content.muscles.main.map(([id]) => names[id][0].toLowerCase()))))
+      .catch(() => {})
+  }, [guide])
+  return html`<div class="card form-card">
+    <p>${works ? `Works your ${works}.` : '\u00a0'}</p>
+    <div class="row">
+      <button class="btn soft press" onClick=${() => openGuide(guide)}><${Icon} n="form" s=${17} w=${1.9} />Form guide</button>
+      <button class="btn soft press" onClick=${() => openGuide(guide, 'muscles')}><${Icon} n="layers" s=${16} />Muscles</button>
+    </div>
+  </div>`
+}
+
 export function ExerciseDetail({ exercise }) {
   const state = getState()
   const unit = state.settings.unit
@@ -136,6 +156,7 @@ export function ExerciseDetail({ exercise }) {
   const [range, setRange] = useState('3M')
   const [selected, setSelected] = useState(null)
   const color = '#c4a46c'
+  const guide = guideFor(exercise.name)
   const days = RANGES.find(r => r[0] === range)[1]
   const since = days ? addDays(dayKey(), -days) : null
   const points = series(state, exercise.id, metric, since, unit)
@@ -175,6 +196,7 @@ export function ExerciseDetail({ exercise }) {
           ${!selected && points.length > 1 ? html`<${Trend} text=${`${pct(change)} in ${range === 'All' ? 'total' : range}`} good=${good} up=${change >= 0} />` : null}
         </div>` : html`<p class="muted" style="margin:0">Complete sets of ${exercise.name} to start tracking.</p>`}
     </div>
+    ${guide ? html`<${FormCard} guide=${guide} />` : null}
     ${options.length > 1 ? html`<${Seg} items=${options.map(id => [id, METRICS[id].title])} value=${metric} onChange=${v => { setMetric(v); setSelected(null) }} tint=${color} />` : null}
     <div class="card stack" style="gap:14px">
       ${points.length ? html`<${LineChart} line=${points} color=${color} color2="#c4a46c" animKey=${`${metric}${range}`}

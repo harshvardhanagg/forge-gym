@@ -5,7 +5,10 @@ import {
 export async function fetchBin(url) {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${url}: ${response.status}`)
-  const buffer = await response.arrayBuffer()
+  let buffer = await response.arrayBuffer()
+  if (new DataView(buffer).getUint16(0) === 0x1f8b) {
+    buffer = await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  }
   const view = new DataView(buffer)
   if (view.getUint32(0) !== 0x46524731) throw new Error(`${url} is not a form file`)
   const length = view.getUint32(4, true)
